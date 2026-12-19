@@ -3,6 +3,8 @@
 import pygame
 import time
 
+from billiard.assets import load
+
 a = 4
 b = 10
 c_horizontal = 0  # horizontal collision
@@ -15,7 +17,7 @@ class Ball:
         self.c_vertical = c_vertical
         self.c_horizontal = c_horizontal
 
-        self.ball = pygame.image.load("resources/ball.png")
+        self.ball = load("ball.png")
         self.ball = pygame.transform.scale(self.ball, (50, 50))
         self.ball_x = 35  # 35
         self.ball_y = 835  # 835
@@ -23,7 +25,7 @@ class Ball:
         self.move_xSelector = 0  # 0 positive - 1 negative
         self.move_ySelector = 0  # 0 positive - 1 negative
 
-        self.info = pygame.image.load("resources/info.png")
+        self.info = load("info.png")
         self.info_x = 1690
         self.info_y = 0
 
@@ -69,6 +71,8 @@ class Ball:
             print('B')
         if self.ball_x == 1590 - (1555 % b) and self.ball_y == 35 + (800 % a):
             print('C')
+        if self.ball_x == 35 and self.ball_y == 35 + (800 % a):
+            print('D')
 
     def variables_char(self):
         self.parent_screen.blit(self.info, (self.info_x, self.info_y))
@@ -92,11 +96,11 @@ class Background:
     def __init__(self, parent_screen):
         self.parent_screen = parent_screen
 
-        self.bg = pygame.image.load("resources/table.png")
+        self.bg = load("table.png")
         self.bg_x = 0
         self.bg_y = 0
 
-        self.info = pygame.image.load("resources/info.png")
+        self.info = load("info.png")
         self.info_x = 1690
         self.info_y = 0
 
@@ -146,7 +150,12 @@ class Game:
         self.table = Table(self.surface, self.ball)
 
     def run(self):
-        for i in range(2000):
+        for _ in range(2000):
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT or (
+                        event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
+                    return
+
             if self.ball.move_xSelector == 0:
                 self.ball.move_xPositive()
 
@@ -172,4 +181,7 @@ class Game:
 
 if __name__ == '__main__':
     game = Game()
-    game.run()
+    try:
+        game.run()
+    finally:
+        pygame.quit()

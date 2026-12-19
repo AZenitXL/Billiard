@@ -1,208 +1,93 @@
-# width borders 35 pixel
-# A(55, 850)
-# B(1625, 850)
-# C(1625, 55)
-# D(55, 55)
+"""Draw the exact sequence of rebounds, keeping the original dot.py entry point."""
+
+import argparse
 
 import pygame
-import time
-import math
 
-a = 4  # numerator of tan
-b = 3  # denominator of tan
-n = 1  # vertical border
-m = 5  # horizontal border
+from billiard.assets import load
+from billiard.geometry import path, predict
 
-c_horizontal = 0  # horizontal bounces
-c_vertical = 0  # vertical bounces
-
-SCALE = 1  # standard size 2040 x 914
-SCALE_X = m / (1570 * SCALE)  # standard size 2040 x 914
-SCALE_Y = n / (914 * SCALE)
-A = 1.59 * a / n  # * (n / 0.914)  # value used by the program instead of a
-B = 3.14 * b / m  # (m / 2.040)  # value used by the program instead of b
+# Defaults from the original trail demonstration.
+m, n = 5, 1
+a, b = 4, 3
+SCALE = 1.0
 
 
-class Table:
-    def __init__(self, parent_screen):
-        self.parent_screen = parent_screen
+def draw_table(screen, width, height, numerator, denominator):
+    result = predict(width, height, numerator, denominator)
+    screen.blit(load("table.png"), (0, 0))
+    screen.fill((17, 36, 34), (1690, 0, 350, 914))
+    pygame.draw.line(screen, (105, 204, 161), (1720, 118), (2010, 118), 3)
+    title = pygame.font.Font(None, 45)
+    font = pygame.font.Font(None, 34)
+    white = (250, 250, 247)
+    screen.blit(title.render("First pocket", True, white), (1720, 58))
+    entries = [
+        ("Table", f"{width} x {height}"),
+        ("Slope", f"{numerator}/{denominator}"),
+        ("Vertical rails", result.vertical_rails),
+        ("Horizontal rails", result.horizontal_rails),
+        ("Rebounds", result.rebounds),
+        ("Pocket", result.pocket),
+    ]
+    for row, (label, value) in enumerate(entries):
+        y = 150 + 64 * row
+        screen.blit(font.render(label, True, white), (1720, y))
+        mark = font.render(str(value), True, white)
+        screen.blit(mark, mark.get_rect(topright=(2010, y)))
 
-    def fix_chars(self):
-        font = pygame.font.SysFont('arial', math.floor(SCALE * 30))
+    # As in the original demo, the fixed illustration scales each axis separately.
+    def pixel(x, y):
+        return round(60 + 1570 * x / width), round(854 - 794 * y / height)
 
-        char_variables = font.render(f"Variables", True, (255, 255, 255))
-        self.parent_screen.blit(char_variables, (SCALE * 1725, SCALE * 70))
-        char_values = font.render(f"Values", True, (255, 255, 255))
-        self.parent_screen.blit(char_values, (SCALE * 1925, SCALE * 70))
-
-        char_n = font.render(f"n - high", True, (255, 255, 255))
-        self.parent_screen.blit(char_n, (SCALE * 1725, SCALE * 130))
-
-        char_m = font.render(f"m - length", True, (255, 255, 255))
-        self.parent_screen.blit(char_m, (SCALE * 1725, SCALE * 175))
-
-        char_a = font.render(f"a - num.", True, (255, 255, 255))
-        self.parent_screen.blit(char_a, (SCALE * 1725, SCALE * 220))
-
-        char_b = font.render(f"b - denum.", True, (255, 255, 255))
-        self.parent_screen.blit(char_b, (SCALE * 1725, SCALE * 265))
-
-        char_hB = font.render(f"horizontal B.", True, (255, 255, 255))
-        self.parent_screen.blit(char_hB, (SCALE * 1725, SCALE * 310))
-
-        char_vB = font.render(f"vertical B.", True, (255, 255, 255))
-        self.parent_screen.blit(char_vB, (SCALE * 1725, SCALE * 355))
-
-        pygame.display.flip()
-
-
-class Dot:
-    def __init__(self, parent_screen):
-        self.parent_screen = parent_screen
-        self.c_vertical = c_vertical
-        self.c_horizontal = c_horizontal
-
-        self.dot = pygame.image.load("resources/dot.png")
-        self.dot = pygame.transform.scale_by(self.dot, SCALE)
-        self.dot_x = SCALE * 55  # 35
-        self.dot_y = SCALE * 850  # 835
-
-        self.move_xSelector = 0  # 0 positive - 1 negative
-        self.move_ySelector = 0  # 0 positive - 1 negative
-
-        self.info = pygame.image.load("resources/info.png")
-        self.info = pygame.transform.scale_by(self.info, SCALE)
-        self.info_x = SCALE * 1690
-        self.info_y = SCALE * 0
-
-    def draw(self):
-        self.parent_screen.blit(self.dot, (self.dot_x, self.dot_y))
-        pygame.display.flip()
-
-    def move_xPositive(self):
-        self.dot_x += B
-
-    def move_xNegative(self):
-        self.dot_x -= B
-
-    def move_yPositive(self):
-        self.dot_y -= A
-
-    def move_yNegative(self):
-        self.dot_y += A
-
-    def detectCollision(self):
-        if round(self.dot_x, 1) == round(SCALE * 55, 1) or round(self.dot_x, 1) == round(
-                SCALE * 1625 - (SCALE * 1570) % B, 1):
-            self.c_horizontal += 1
-            self.variables_char()
-
-            if self.move_xSelector == 0:
-                self.move_xSelector = 1
-            else:
-                self.move_xSelector = 0
-
-        if round(self.dot_y, 1) == round(SCALE * 55 + ((SCALE * 795) % A), 1) or self.dot_y == round(SCALE * 850, 1):
-            self.c_vertical += 1
-            self.variables_char()
-
-            if self.move_ySelector == 0:
-                self.move_ySelector = 1
-            else:
-                self.move_ySelector = 0
-
-    def variables_char(self):
-        self.parent_screen.blit(self.info, (self.info_x, self.info_y))
-        font = pygame.font.SysFont('arial', math.floor(SCALE * 30))
-
-        var_n = font.render(f"{n}", True, (255, 255, 255))
-        self.parent_screen.blit(var_n, (SCALE * 1950, SCALE * 130))
-
-        var_m = font.render(f"{m}", True, (255, 255, 255))
-        self.parent_screen.blit(var_m, (SCALE * 1950, SCALE * 175))
-
-        var_a = font.render(f"{a}", True, (255, 255, 255))
-        self.parent_screen.blit(var_a, (SCALE * 1950, SCALE * 220))
-
-        var_b = font.render(f"{b}", True, (255, 255, 255))
-        self.parent_screen.blit(var_b, (SCALE * 1950, SCALE * 265))
-
-        var_hB = font.render(f"{self.c_horizontal}", True, (255, 255, 255))
-        self.parent_screen.blit(var_hB, (SCALE * 1950, SCALE * 310))
-
-        var_vB = font.render(f"{self.c_vertical}", True, (255, 255, 255))
-        self.parent_screen.blit(var_vB, (SCALE * 1950, SCALE * 355))
-
-        pygame.display.flip()
+    points = iter(path(width, height, numerator, denominator))
+    previous = pixel(*next(points))
+    dot = load("dot.png")
+    for x, y in points:
+        current = pixel(x, y)
+        pygame.draw.line(screen, (255, 242, 174), previous, current, 5)
+        if x in (0, width) and y in (0, height):
+            pygame.draw.circle(screen, (255, 220, 100), current, 27, 4)
+        else:
+            screen.blit(dot, dot.get_rect(center=current))
+        for label, center in zip("ABCD", [(60, 854), (1630, 854), (1630, 60), (60, 60)]):
+            pygame.draw.circle(screen, (30, 21, 12), center, 22)
+            glyph = font.render(label, True, white)
+            screen.blit(glyph, glyph.get_rect(center=center))
+        previous = current
+        yield current
 
 
-class Background:
-    def __init__(self, parent_screen):
-        self.parent_screen = parent_screen
-
-        self.bg = pygame.image.load("resources/table.png")
-        self.bg = pygame.transform.scale_by(self.bg, SCALE)
-        self.bg_x = 0
-        self.bg_y = 0
-
-    def draw_bg(self):
-        self.parent_screen.blit(self.bg, (self.bg_x, self.bg_y))
-        pygame.display.flip()
-
-
-class Game:
-    def __init__(self):
-        pygame.init()
-        self.surface = pygame.display.set_mode((SCALE * 2040, SCALE * 914))
-
-        self.bg = Background(self.surface)
-        self.bg.draw_bg()
-
-        self.table = Table(self.surface)
-        self.table.fix_chars()
-
-        self.dot = Dot(self.surface)
-        self.dot.draw()
-
-    def run(self):
-        for i in range(20000):
-
-            if self.dot.move_xSelector == 0:
-                self.dot.move_xPositive()
-
-            if self.dot.move_xSelector == 1:
-                self.dot.move_xNegative()
-
-            if self.dot.move_ySelector == 0:
-                self.dot.move_yPositive()
-
-            if self.dot.move_ySelector == 1:
-                self.dot.move_yNegative()
-
-            self.dot.draw()
-            self.dot.detectCollision()
-
-            self.detectHole()
-
-            time.sleep(0.001)
-
-    @staticmethod
-    def greatestCommonDenominator(am, bn):
-        while am != bn:
-            if am > bn:
-                am -= bn
-            else:
-                bn -= am
-        return am
-
-    def detectHole(self):
-        h = (b * n / self.greatestCommonDenominator(a * m, b * n))
-        k = (a * m / self.greatestCommonDenominator(a * m, b * n))
-        if h + k - 2 == self.dot.c_horizontal + self.dot.c_vertical - 1:
-            time.sleep(10)
-            exit(0)
+def run(width, height, numerator, denominator, scale):
+    pygame.init()
+    try:
+        display = pygame.display.Info()
+        scale = min(scale, display.current_w / 2040, display.current_h / 914)
+        size = (max(1, round(2040 * scale)), max(1, round(914 * scale)))
+        window = pygame.display.set_mode(size)
+        pygame.display.set_caption("Billiard — rectangular table")
+        canvas = pygame.Surface((2040, 914))
+        segments = draw_table(canvas, width, height, numerator, denominator)
+        clock = pygame.time.Clock()
+        while True:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT or (
+                        event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
+                    return
+            if next(segments, None) is not None:
+                window.blit(pygame.transform.smoothscale(canvas, size), (0, 0))
+                pygame.display.flip()
+            clock.tick(8)
+    finally:
+        pygame.quit()
 
 
-if __name__ == '__main__':
-    game = Game()
-    game.run()
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--table", type=int, nargs=2, default=(m, n), metavar=("M", "N"))
+    parser.add_argument("--slope", type=int, nargs=2, default=(a, b), metavar=("A", "B"))
+    parser.add_argument("--scale", type=float, default=SCALE)
+    args = parser.parse_args()
+    if min(*args.table, *args.slope) <= 0 or not 0 < args.scale <= 1:
+        parser.error("Use positive integers and a scale in (0, 1].")
+    run(*args.table, *args.slope, args.scale)
